@@ -81,6 +81,7 @@ tr.tot td { font-weight: bold; background: #eef3f1; } tr.sec td { background: #e
 table.brk { break-inside: auto; } table.brk tr { break-inside: avoid; }
 table.hyp td.r { white-space: normal; text-align: center; } table.hyp td:first-child { width: 24%; } table.hyp td:last-child { width: 34%; }
 table.hyp td.r { width: 14%; } table.hyp { font-size: 8pt; }
+table.tight { font-size: 7.7pt; } table.tight td { padding: 0.6mm 1.4mm; line-height: 1.25; }
 .src { font-size: 7.4pt; color: #555; } .src a { color: #1F4E79; text-decoration: none; }
 /* architecture */
 .arch { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 2.5mm; font-size: 7.8pt; margin: 2mm 0; }
