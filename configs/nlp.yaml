@@ -5,6 +5,7 @@ output_dir: outputs/nlp
 baseline:                     # TF-IDF + modèle linéaire
   word_ngrams: [1, 2]
   char_ngrams: [3, 5]         # n-grammes de caractères : robustes aux fautes, pluriels, mots collés
+  char_max_chars: 400         # n-grammes de car. calculés sur les 400 premiers caractères (désignation + début de description)
   min_df: 2
   max_features_word: 200000
   max_features_char: 300000

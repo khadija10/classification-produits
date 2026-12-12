@@ -46,9 +46,10 @@ def main():
                          sublinear_tf=b["sublinear_tf"], token_pattern=r"(?u)\b\w\w+\b")
     vc = TfidfVectorizer(analyzer="char_wb", ngram_range=tuple(b["char_ngrams"]), min_df=b["min_df"],
                          max_features=b["max_features_char"], sublinear_tf=b["sublinear_tf"])
-    Xtr = hstack([vw.fit_transform(tr["text_tfidf"]), vc.fit_transform(tr["text_tfidf"])]).tocsr()
-    Xva = hstack([vw.transform(va["text_tfidf"]), vc.transform(va["text_tfidf"])]).tocsr()
-    Xte = hstack([vw.transform(te["text_tfidf"]), vc.transform(te["text_tfidf"])]).tocsr()
+    head = lambda d: d["text_tfidf"].str.slice(0, b["char_max_chars"])  # noqa: E731  (borne la mémoire)
+    Xtr = hstack([vw.fit_transform(tr["text_tfidf"]), vc.fit_transform(head(tr))]).tocsr()
+    Xva = hstack([vw.transform(va["text_tfidf"]), vc.transform(head(va))]).tocsr()
+    Xte = hstack([vw.transform(te["text_tfidf"]), vc.transform(head(te))]).tocsr()
     print(f"TF-IDF : {Xtr.shape[1]} variables ({len(vw.vocabulary_)} mots/bigrammes, {len(vc.vocabulary_)} n-grammes de car.)")
 
     grid = []
