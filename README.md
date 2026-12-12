@@ -57,10 +57,12 @@ Test rapide sur un poste sans GPU : ajouter `--limit 300 --epochs 1 --batch-size
 
 ### Entraînement sur GPU Kaggle
 
-Les modèles Transformers ont été entraînés sur un GPU Kaggle (le poste local n'a pas de GPU) avec
-[kaggle/run_gpu.py](kaggle/run_gpu.py) : le noyau clone ce dépôt, lit `processed/` depuis un jeu de
-données Kaggle privé (`DATA_DIR`) et écrit les résultats dans `outputs/` (`OUTPUT_DIR`).
-Les sorties récupérées (métriques, prédictions, figures) sont reprises dans `reports/`.
+Les modèles Transformers ont été entraînés sur un GPU Kaggle (le poste local n'a pas de GPU).
+`bash kaggle/push.sh <utilisateur_kaggle>` publie deux jeux de données Kaggle **privés** (instantané du code
+et données préparées), puis lance deux noyaux GPU ([kaggle/run_gpu.py](kaggle/run_gpu.py)) : `b1`
+(ResNet-50, ViT, erreurs, attention) et `b2` (CamemBERT). Les sorties sont rapatriées avec
+`kaggle kernels output <utilisateur>/rattrapage-b1 -p outputs/kaggle_b1` et copiées dans `outputs/`.
+La baseline TF-IDF et l'analyse d'erreurs B2 tournent en local (CPU).
 
 ## Structure
 
