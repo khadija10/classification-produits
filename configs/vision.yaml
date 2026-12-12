@@ -1,0 +1,32 @@
+# Module B1 — classification à partir de l'image seule.
+# Même protocole pour les deux modèles : seuls le checkpoint et les taux d'apprentissage changent.
+data_config: configs/data.yaml
+output_dir: outputs/vision
+num_workers: 4
+amp: true                     # précision mixte fp16 sur GPU
+
+common:
+  image_size: 224
+  batch_size: 64
+  epochs: 8
+  patience: 2                 # arrêt anticipé sur le F1 pondéré de validation
+  weight_decay: 0.05
+  warmup_ratio: 0.05          # warmup linéaire puis décroissance cosinus
+  label_smoothing: 0.1
+  class_weight_power: 0.5     # poids de classe = fréquence^-0.5 (déséquilibre)
+  grad_clip: 1.0
+  augment:
+    random_resized_crop_scale: [0.7, 1.0]
+    hflip: 0.5
+    color_jitter: 0.1         # luminosité / contraste / saturation, faible : la couleur est discriminante
+    rotation: 10
+
+models:
+  resnet50:                   # baseline CNN
+    checkpoint: microsoft/resnet-50
+    lr_backbone: 2.0e-4
+    lr_head: 2.0e-3
+  vit:                        # Vision Transformer, pré-entraîné ImageNet-21k puis 1k
+    checkpoint: google/vit-base-patch16-224
+    lr_backbone: 3.0e-5
+    lr_head: 3.0e-4
