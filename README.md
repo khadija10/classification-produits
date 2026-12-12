@@ -11,6 +11,17 @@ son **image seule** (B1) ou de son **texte seul** (B2).
 
 Métrique de référence : **F1-score pondéré** sur le test, avec accuracy, F1 par classe et matrice de confusion.
 
+### Résultats (test, 4 500 produits, même découpage pour B1 et B2)
+
+| Module | Modèle | F1 pondéré | F1 macro | Accuracy |
+|---|---|---|---|---|
+| B1 | ResNet-50 (baseline) | 0,614 | 0,569 | 61,8 % |
+| B1 | **ViT-B/16** | **0,662** | 0,617 | 66,7 % |
+| B2 | TF-IDF + SVM linéaire (baseline) | 0,823 | 0,803 | 82,4 % |
+| B2 | **CamemBERT** | **0,856** | 0,837 | 85,7 % |
+
+Entraînements GPU sur NVIDIA T4 (Kaggle), une exécution par modèle, graine 42.
+
 ## Installation
 
 ```bash
