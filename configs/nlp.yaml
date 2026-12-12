@@ -1,0 +1,32 @@
+# Module B2 — classification à partir du texte seul (désignation + description).
+data_config: configs/data.yaml
+output_dir: outputs/nlp
+
+baseline:                     # TF-IDF + modèle linéaire
+  word_ngrams: [1, 2]
+  char_ngrams: [3, 5]         # n-grammes de caractères : robustes aux fautes, pluriels, mots collés
+  min_df: 2
+  max_features_word: 200000
+  max_features_char: 300000
+  sublinear_tf: true
+  models: [logreg, linearsvc]
+  C_grid: [0.1, 0.3, 1.0, 3.0]  # choisi sur la validation
+  class_weight: balanced      # traitement du déséquilibre
+  top_terms: 15               # termes les plus discriminants par classe
+
+transformer:
+  checkpoint: almanach/camembert-base   # modèle francophone, 110 M de paramètres
+  max_length: 256             # choisi d'après la distribution des longueurs en tokens (voir rapport)
+  truncation: designation_first   # la désignation est toujours conservée, la description tronquée
+  batch_size: 32
+  epochs: 4
+  patience: 2
+  lr_backbone: 3.0e-5
+  lr_head: 3.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.06
+  label_smoothing: 0.1
+  class_weight_power: 0.5     # poids de classe = fréquence^-0.5
+  grad_clip: 1.0
+  num_workers: 2
+  amp: true
