@@ -30,8 +30,13 @@ assert split, "processed/split.csv introuvable dans /kaggle/input"
 os.environ["DATA_DIR"] = os.path.dirname(os.path.dirname(split[0]))
 os.environ["OUTPUT_DIR"] = "/kaggle/working/outputs"
 print("DATA_DIR =", os.environ["DATA_DIR"], flush=True)
-sh("nvidia-smi")
-sh(f"{sys.executable} -c 'import torch, transformers; print(torch.__version__, transformers.__version__)'")
+import torch  # noqa: E402
+
+print("torch", torch.__version__, "| CUDA :", torch.cuda.is_available(), flush=True)
+if not torch.cuda.is_available():   # échec immédiat plutôt que des heures d'entraînement sur CPU
+    shutil.rmtree("/kaggle/working/repo")
+    raise SystemExit("Aucun GPU attribué : vérifier l'accélérateur du noyau et la vérification du compte Kaggle")
+sh("nvidia-smi --query-gpu=name,memory.total --format=csv || true")
 if TASK == "b1":
     sh(f"{sys.executable} -m src.vision.train --model resnet50")
     sh(f"{sys.executable} -m src.vision.train --model vit")

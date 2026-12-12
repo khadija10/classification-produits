@@ -11,7 +11,7 @@ baseline:                     # TF-IDF + modèle linéaire
   max_features_char: 300000
   sublinear_tf: true
   models: [logreg, linearsvc]
-  C_grid: [0.1, 0.3, 1.0, 3.0]  # choisi sur la validation
+  C_grid: [0.1, 0.3, 1.0, 3.0, 10.0]  # choisi sur la validation
   class_weight: balanced      # traitement du déséquilibre
   top_terms: 15               # termes les plus discriminants par classe
 

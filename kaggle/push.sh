@@ -31,9 +31,9 @@ if [[ "$WHAT" == kernels || "$WHAT" == all ]]; then
     sed "s/__TASK__/$T/" "$ROOT/kaggle/run_gpu.py" > "$K/run_$T.py"
     cat > "$K/kernel-metadata.json" <<JSON
 {"id": "$USER_K/rattrapage-$T", "title": "rattrapage-$T", "code_file": "run_$T.py", "language": "python",
- "kernel_type": "script", "is_private": true, "enable_gpu": true, "enable_internet": true,
+ "kernel_type": "script", "is_private": true, "enable_gpu": true, "enable_internet": true, "machine_shape": "NvidiaTeslaT4",
  "dataset_sources": ["$USER_K/rakuten-subset-30k", "$USER_K/classification-produits-code"]}
 JSON
-    kaggle kernels push -p "$K"
+    kaggle kernels push -p "$K" --accelerator NvidiaTeslaT4
   done
 fi
