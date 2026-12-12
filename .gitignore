@@ -1,0 +1,15 @@
+# Données et sorties volumineuses : jamais versionnées
+data/*
+!data/README.md
+outputs/
+*.pt
+*.bin
+*.safetensors
+*.zip
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.env
+kaggle.json
+reports/*.html

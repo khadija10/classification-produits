@@ -1,0 +1,16 @@
+# Données et découpage — partagés par B1 (vision) et B2 (NLP)
+raw_dir: data/raw
+processed_dir: data/processed
+x_file: X_train_update.csv
+y_file: Y_train_CVw08PX.csv
+images_zip: images.zip
+images_prefix: images/image_train/
+
+seed: 42
+n_samples: 30000          # sous-échantillon stratifié (>= 20 000 exigé par le sujet)
+split:                    # proportions du sous-échantillon, découpage stratifié
+  train: 0.70
+  val: 0.15
+  test: 0.15
+image_size: 256           # côté maximal des images redimensionnées (crop 224 à l'entraînement)
+jpeg_quality: 90
