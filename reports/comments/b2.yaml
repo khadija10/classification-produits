@@ -2,25 +2,25 @@
 # Familles : A = frontière de taxonomie, B = information absente du texte, C = indice trompeur, D = étiquette douteuse.
 results: >-
   <p><b>Lecture.</b> CamemBERT gagne 3,4 points de F1 pondéré et 3,4 points de F1 macro. Le gain est le plus net sur les annonces
-  <i>sans description</i> (+4,1 points), là où la baseline n'a qu'une dizaine de mots : le modèle pré-entraîné sait déjà que
-  « Docteur Maboul » est un jeu et « Figuarts » une figurine. La perte de validation baisse jusqu'à la 4<sup>e</sup> et dernière epoch
-  (0,527) et le F1 de validation progresse encore (+0,4 point) : le modèle n'a pas convergé, et une 5<sup>e</sup> ou 6<sup>e</sup> epoch
-  apporterait probablement un peu plus. La perte d'entraînement reste au-dessus de celle de validation à cause de la pondération et du lissage
-  des étiquettes, qui ne s'appliquent qu'à l'entraînement. Le coût est de 19 minutes de GPU T4, autant que les 19 minutes de CPU de toute la grille TF-IDF (10 modèles).
-  En revanche, le modèle retenu prédit quasi instantanément sur CPU. Confiance moyenne : 81 % pour une accuracy de 86 %.</p>
+  <i>sans description</i> (+4,1 points), là où la baseline n'a qu'une dizaine de mots. Par exemple, « The Wolf Among Us » et « Space Shuttle - Commodore 64 »,
+  sans description, sont bien classés en jeux vidéo (40) par CamemBERT, alors que le SVM y voit un livre et un jeu de rôle ; le pré-entraînement
+  est une explication plausible. La perte de validation baisse jusqu'à la quatrième et dernière époque (0,527) et le F1 de validation progresse
+  encore (+0,4 point) : prolonger l'entraînement mérite d'être évalué. La perte d'entraînement reste au-dessus de celle de validation à cause de la pondération et du lissage
+  des étiquettes, qui ne s'appliquent qu'à l'entraînement. Côté coût, CamemBERT a demandé 19 minutes de GPU T4 ; la baseline, 19 minutes de CPU pour la vectorisation, les 10 configurations
+  de la grille et le réentraînement final. Confiance moyenne : 81 % pour une accuracy de 86 %.</p>
 per_class: >-
   <p>Le gain se concentre sur les classes où le <i>sens</i> compte plus que des mots-clés : bricolage 2585 (+0,12),
-  livres neufs 2705 (+0,11), livres d'occasion 10 (+0,10), lots de livres 2403 (+0,07). Le TF-IDF n'y voyait que des mots outils ou des titres.
+  livres neufs 2705 (+0,11), livres d'occasion 10 (+0,10), lots de livres 2403 (+0,07). Le TF-IDF s'y appuie en partie sur des mots grammaticaux ou des mots du titre (« lot », « tomes »).
   La baseline reste devant sur les jeux de rôle 1180 (41 annonces de test, noms propres comme « Heroclix » que le TF-IDF apprend directement)
   et les consoles 60 (44 annonces) : sur de si petits effectifs, 2 ou 3 annonces font la différence.</p>
 errors_summary: >-
   <b>Lecture d'ensemble.</b> Les erreurs de CamemBERT ressemblent à celles du ViT : les mêmes familles de classes (livres et revues 10 / 2280 / 2403 / 2705,
-  jouets 1140 / 1280 / 1281, maison 1560 / 1920 / 2060 / 2582) et les mêmes causes. La famille B domine : 8 annonces sur 20 n'ont qu'un titre
-  (« Chopin - Classiques Hachette 1969 », « L'as 97 du 5 février 1939 ») qui ne dit ni l'état, ni s'il s'agit d'un lot, d'un livre ou d'une revue.
-  Aucun modèle de texte ne peut trancher ces cas. L'image, elle, peut aider : une photo amateur de plusieurs volumes signale un lot (B1, erreur 16).
-  C'est l'argument principal pour une fusion texte + image.
+  jouets 1140 / 1280 / 1281, maison 1560 / 1920 / 2060 / 2582) et les mêmes causes. La famille B est la plus fréquente (8 cas, dont 7 sans description) : des titres comme
+  « Chopin - Classiques Hachette 1969 » ou « L'as 97 du 5 février 1939 » ne disent ni l'état, ni s'il s'agit d'un lot, d'un livre ou d'une revue.
+  Ces cas risquent de rester difficiles avec le seul texte. L'image peut apporter d'autres indices (photo d'amateur, état visible), ce qu'une fusion
+  texte + image permettrait de mesurer.
 limits: >-
-  <li><b>Une seule exécution et 4 epochs</b> : la courbe de validation monte encore à la dernière epoch. Avec plus de budget, on testerait 6 epochs
+  <li><b>Une seule exécution et 4 époques</b> : la courbe de validation monte encore à la dernière époque. Avec plus de budget, on testerait 6 époques
   et 2 ou 3 graines.</li>
   <li><b>Troncature à 256 tokens</b> pour 16 % des annonces : une variante « début + fin » de la description, ou 512 tokens, est à évaluer.</li>
   <li><b>Classes rares</b> (1180, 1281) : F1 instable sur 41 et 110 annonces de test. Un sur-échantillonnage ciblé ou de l'augmentation de texte
@@ -30,12 +30,12 @@ limits: >-
 errors:
   1: [B, "Le résumé d'un récit de guerre se lit comme une quatrième de couverture de livre neuf. Rien dans le texte n'indique que l'exemplaire est d'occasion (10)."]
   2: [B, "Titre seul (« Antiquités d'Herculanum Tome V »). Un ouvrage ancien en plusieurs tomes est plausible en 10, en 2403 (lot) ou en 2705 ; la baseline hésite aussi."]
-  3: [A, "« Jeu de canapé de jardin en résine tressée » : c'est du mobilier de jardin (2582) dans les faits. Le classement en mobilier (1560) relève du vendeur."]
+  3: [A, "« Jeu de canapé de jardin en résine tressée » : c'est du mobilier de jardin (2582) dans les faits. Le classement en mobilier (1560) semble relever du vendeur."]
   4: [D, "Docteur Maboul est un jeu de société (1281), comme le prédisent les deux modèles. L'étiquette « jouets » (1280) est discutable."]
   5: [C, "Porte-serviette mural pour la cuisine : « kitchen », « mural » et « plastique » orientent vers le mobilier. La classe décoration (2060) n'est pas évidente."]
   6: [B, "« L'as 97 du 5 février 1939 » : un numéro de revue daté, donc un magazine ancien (2280) pour le modèle. Rien n'indique qu'il s'agit d'un lot (2403)."]
   7: [A, "Figurine One Piece Figuarts : c'est une figurine (1140) sans ambiguïté. L'étiquette « jouets » (1280) est un choix de rayon."]
-  8: [A, "Housse de coussin de Noël : les coussins se répartissent entre décoration (2060) et linge de maison (1920). Le même cas apparaît en B1 (erreur 17)."]
+  8: [A, "Housse de coussin de Noël : les coussins se répartissent entre décoration (2060) et linge de maison (1920). Une confusion analogue apparaît en B1 (erreur 17)."]
   9: [A, "Accessoire miniature pour maison de poupée : « jouet » et « poupée » orientent vers 1280. La frontière avec les jeux (1281) n'a pas de sens ici."]
   10: [B, "Titre d'ouvrage pédagogique ancien, sans description : rien ne distingue un lot (2403) d'un livre ancien unique (10)."]
   11: [B, "« Lili, tome 4, collection Hachette BD 1952 » : la mention du tome et de la collection évoque un lot (2403). L'étiquette 2280 (revue) n'est pas déductible du titre."]
@@ -45,6 +45,6 @@ errors:
   15: [B, "« Le Fanatique de l'aviation n° 124 » : le numéro devrait signaler un magazine (2280), mais les titres de revues anciennes figurent aussi en 10."]
   16: [D, "Boîtier PC NZXT : ni un jeu vidéo (40) ni vraiment un accessoire de jeu (50). L'étiquette est très probablement erronée."]
   17: [C, "« Cabela's Outdoor Adventures 2010 » est un jeu vidéo, mais le titre ressemble à celui d'un livre d'aventure anglais. Les deux modèles proposent 10."]
-  18: [A, "« Tales of Xillia édition Day One » : un jeu vidéo (40). Seul le vendeur sait qu'il est vendu d'occasion en lot (2462)."]
+  18: [A, "« Tales of Xillia édition Day One » : un jeu vidéo (40). Rien dans le titre n'indique la classe 2462 (lots et occasion)."]
   19: [A, "Voiture électrique pour enfants : sport et plein air (1302) ou jouet (1280) ? Le texte plaide plutôt pour un jouet."]
-  20: [A, "Coussin anti-chute pour bébé : puériculture (1320) pour les deux modèles. L'étiquette « jouets » (1280) relève du vendeur."]
+  20: [A, "Coussin anti-chute pour bébé : puériculture (1320) pour les deux modèles. L'étiquette « jouets » (1280) semble relever du vendeur."]

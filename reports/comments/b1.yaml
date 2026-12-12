@@ -2,13 +2,13 @@
 # et outputs/vision/vit/attention/attention_grid.png (numéros = colonne n / ordre des lignes).
 # Familles : A = frontière de taxonomie, B = information non visuelle, C = biais de contexte ou de fond, D = étiquette douteuse.
 errors:
-  1: [A, "Pièces de voiture RC (essieux, cardans) détourées sur fond blanc : visuellement du modélisme. La frontière jouet / modélisme tient au rayon choisi par le vendeur. C'est la confusion la plus fréquente du test (48 cas)."]
+  1: [A, "Pièces de voiture RC (essieux, cardans) détourées sur fond blanc : visuellement du modélisme. La frontière jouet / modélisme semble dépendre du rayon choisi par le vendeur. C'est la confusion la plus fréquente du test (48 cas)."]
   2: [B, "L'image montre une seule couverture du Petit Écho de la Mode (1953), donc un magazine ancien. Seul le texte « Lot 6 revues » justifie la classe lot (2403)."]
-  3: [A, "Figurine de cavalier au 1/35 sous sachet : c'est une figurine pour l'œil. Le rangement en « jouets » relève du choix du vendeur."]
+  3: [A, "Figurine de cavalier au 1/35 sous sachet : c'est une figurine pour l'œil. Le rangement en « jouets » semble relever du choix du vendeur."]
   4: [B, "Couverture typographique sobre (Tabucchi). L'état d'occasion (10) ou neuf (2705) ne se voit pas sur un visuel d'éditeur."]
   5: [A, "Mallette de docteur pour enfant : le contenu est un jouet d'imitation. La classe « jeux de société » (1281) est discutable."]
   6: [B, "Couverture illustrée très colorée d'un livre portugais, proche des couvertures de magazines anciens. L'image ne dit pas s'il s'agit d'un livre ou d'une revue."]
-  7: [C, "Table basse à pieds chromés fins sur fond blanc : la silhouette métallique ressemble au mobilier de jardin. Le mot « table basse » du titre aurait levé le doute."]
+  7: [C, "Table basse à pieds chromés fins sur fond blanc : la silhouette métallique ressemble au mobilier de jardin. L'expression « table basse » du titre aurait levé le doute."]
   8: [D, "Thermo-hygromètre dans une mise en scène intérieure : la prédiction décoration (2060) est plausible. L'étiquette mobilier (1560) paraît erronée."]
   9: [A, "Kit pompe et filtration de bassin : c'est du matériel de piscine et de bassin. La frontière avec le bricolage (2585) est floue."]
   10: [C, "Livre photographié de biais sur une table : le cadrage amateur est typique des lots d'occasion (2403). Le modèle apprend le style de photo autant que l'objet."]
@@ -17,17 +17,17 @@ errors:
   13: [B, "Bandelettes pH en carnets et nuancier de couleurs : visuellement de la papeterie. Seul l'usage (tester l'eau du bassin) relève de la classe 2583."]
   14: [C, "Panneau de clôture gabion détouré : sans pelouse ni contexte, on dirait une structure de lit en métal. Le fond blanc supprime l'indice « jardin »."]
   15: [A, "Pot de slime : les classes jouets (1280) et jeux de société (1281) se recouvrent. Le ResNet a raison, et la confiance du ViT est faible (63 %)."]
-  16: [B, "Deux volumes reliés anciens : le modèle voit plusieurs livres et prédit « lot », ce qui est cohérent visuellement. L'étiquette 10 vient du vendeur."]
+  16: [B, "Deux volumes reliés anciens : le modèle voit plusieurs livres et prédit « lot », ce qui est cohérent visuellement. L'étiquette 10 semble refléter un choix du vendeur."]
   17: [A, "Coussin décoratif sur un canapé : les coussins se répartissent entre décoration (2060) et linge de maison (1920)."]
   18: [C, "Réducteur de toilette bleu translucide : la forme et la couleur évoquent un accessoire de piscine. Sans contexte d'usage, la confusion est compréhensible."]
   19: [D, "Bouchon de vin en inox : l'étiquette jardin (2582) paraît erronée. La prédiction décoration et art de la table (2060) est plus plausible."]
   20: [C, "Bouillotte licorne en peluche dans un blister de jouet : l'emballage fait « jouet ». Le ResNet trouve la puériculture (1320)."]
 attention:
-  - "Chaussons de bébé : le rollout se concentre sur les têtes de chat brodées, motif typique de la classe 1301. Les vues filtrée et de dernière couche allument des patchs du fond, en bordure (voir l'encadré)."
-  - "Pot de Canderel : l'attention couvre tout l'emballage, logo et étiquette compris. Le modèle reconnaît le conditionnement alimentaire, pas un détail isolé."
+  - "Chaussons de bébé : le rollout se concentre sur les têtes de chat brodées, motif typique de la classe 1301. Les vues filtrée et de dernière couche font ressortir des régions du fond, en bordure (voir l'encadré)."
+  - "Pot de Canderel : l'attention couvre tout l'emballage, logo et étiquette compris. Le poids est réparti sur le conditionnement plutôt que sur un détail isolé."
   - "Mosaïque de guirlandes : l'attention suit les sources lumineuses de chaque vignette, indice cohérent pour la décoration lumineuse."
-  - "Console portable : l'attention porte sur l'écran et la coque. Le texte « Double Joystick » reçoit peu de poids : le ViT ne lit pas le texte incrusté."
-  - "Erreur à 97 % (1281 → 2522) : page de classeur pour cartes. L'attention se fixe sur le bord perforé, signe d'une fourniture de bureau. L'erreur est logique, mais seul le texte dirait « cartes à collectionner »."
-  - "Erreur à 95 % (40 → 60) : console rétro bleue. L'attention couvre l'écran et la coque, exactement comme pour une vraie console. Distinguer un jeu (40) d'une console (60) est impossible ici."
-  - "Erreur à 95 % (1280 → 1300) : pièces RC. L'attention sur les essieux et les cardans montre que le modèle a bien vu des pièces mécaniques ; c'est la taxonomie qui les range en jouets."
-  - "Erreur à 95 % (2522 → 1940) : boîte d'élastiques. L'attention se porte sur la fenêtre où l'on voit les élastiques, qui ressemblent à des pâtes, et sur la mention « 100 g » : c'est un raccourci visuel vers l'épicerie."
+  - "Console portable : l'attention porte sur l'écran et la coque. Le texte « Double Joystick » reçoit peu de poids ; un test d'occlusion dirait si le texte incrusté influence la décision."
+  - "Erreur à 97 % (1281 → 2522) : page de classeur pour cartes. L'attention se fixe sur le bord perforé, signe d'une fourniture de bureau. L'ambiguïté persiste dans le texte : CamemBERT et le SVM prédisent aussi la papeterie (2522). C'est un contre-exemple aux bénéfices attendus de la fusion."
+  - "Erreur à 95 % (40 → 60) : console rétro bleue. L'attention couvre l'écran et la coque, exactement comme pour une vraie console. Sur cette image, rien ne permet de distinguer un jeu (40) d'une console (60)."
+  - "Erreur à 95 % (1280 → 1300) : pièces RC. L'attention sur les essieux et les cardans est cohérente avec la prédiction « modélisme » ; l'étiquette range pourtant ces pièces en jouets."
+  - "Erreur à 95 % (2522 → 1940) : boîte d'élastiques. L'attention se porte sur la fenêtre où l'on voit les élastiques, qui ressemblent à des pâtes, et sur la mention « 100 g », ce qui suggère un raccourci visuel vers l'épicerie."

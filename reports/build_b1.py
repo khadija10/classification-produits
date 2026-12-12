@@ -48,6 +48,7 @@ def main():
     text_ok = tf.pred_t == tf.label
     text_rescue = text_ok[tf.pred != tf.label].mean()           # texte juste quand le ViT se trompe
     image_rescue = (tf.pred == tf.label)[~text_ok].mean()       # ViT juste quand le texte se trompe
+    img_mo = sum(f.stat().st_size for f in (resolve(dcfg["processed_dir"]) / "images").iterdir()) / 1e6
     fam_count = pd.Series([v[0] for v in com["errors"].values()]).value_counts()
 
     def kpi(v, label):
@@ -68,7 +69,7 @@ def main():
 <p><b>En bref.</b> Sur un sous-échantillon stratifié de {nb(stats['n_subset'])} produits (27 classes), le ViT-B/16 ajusté atteint
 un F1 pondéré de <b>{nb(mv['f1_weighted'], 3)}</b> sur le test, contre {nb(mr['f1_weighted'], 3)} pour le ResNet-50 de référence,
 avec le même protocole. Le ViT gagne sur {int((gain > 0).sum())} classes sur 27. Les erreurs restantes viennent surtout de la taxonomie
-et d'informations absentes de l'image (état d'occasion, lot, usage), plus que du modèle : sur les 20 erreurs analysées,
+et d'informations absentes de l'image (état d'occasion, lot, usage) : sur les 20 erreurs analysées,
 le ResNet se trompe de la même façon dans {same} cas.</p>
 
 <h2>1. Données et découpage</h2>
@@ -79,13 +80,16 @@ facultative et un code <code>prdtypecode</code>. Pour tenir dans le budget GPU g
 Ce découpage est écrit une seule fois dans <code>data/processed/split.csv</code> par <code>src/data/prepare.py</code>, puis relu à l'identique par B1 et B2.
 Les parts de classes du sous-échantillon s'écartent de moins de 0,01 point de celles du jeu complet.</p>
 <p>Le déséquilibre est marqué : la classe la plus fréquente ({explore['most_frequent']}, piscine) est {nb(explore['imbalance_ratio'], 1)} fois plus représentée que la plus rare
-({explore['rarest']}, jeux de rôle). Les images font 500 × 500 px. Beaucoup sont des visuels détourés sur fond blanc, d'autres des photos amateur
-ou des mosaïques. Elles sont réduites une fois pour toutes à 256 px de côté (JPEG qualité {dcfg['jpeg_quality']}), ce qui fait 441 Mo au lieu de 2,6 Go.</p>
-<div class="fig"><img src="{img(ROOT / 'reports/figures/classes.png')}" style="width:62%"><div class="cap">Figure 1 — Répartition des 27 classes dans le sous-échantillon.</div></div>
+({explore['rarest']}, jeux de rôle). Les images font 500 × 500 px. Beaucoup sont des visuels détourés sur fond blanc, d'autres des photos d'amateurs
+ou des mosaïques. Elles sont réduites une fois pour toutes à 256 px de côté (JPEG qualité {dcfg['jpeg_quality']}), soit {nb(img_mo)} Mo pour les {nb(stats['n_subset'])} images.
+Les libellés de classes utilisés dans ce rapport sont <b>indicatifs</b> : le jeu ne fournit que des codes, et ces libellés ont été déduits de la lecture d'annonces
+(<code>configs/classes.yaml</code>). Ils ne constituent pas une nomenclature officielle.</p>
+<div class="fig"><img src="{img(ROOT / 'reports/figures/classes.png')}" style="width:62%"><div class="cap">Figure 1 — Répartition des 27 classes dans le jeu complet ({nb(stats['n_full'])} produits), reproduite à l'identique dans le sous-échantillon.</div></div>
 
 <h2>2. Protocole d'entraînement</h2>
 <p>Les deux modèles partagent tout, sauf l'architecture et les taux d'apprentissage : mêmes images, mêmes augmentations, même perte,
-même arrêt anticipé. L'écart mesuré vient donc de l'architecture. Les deux partent de poids pré-entraînés sur ImageNet
+même arrêt anticipé. La comparaison est donc équitable, mais elle n'isole pas l'effet de la seule architecture : capacité,
+pré-entraînement et taux d'apprentissage diffèrent aussi. Les deux partent de poids pré-entraînés sur ImageNet
 (Hugging Face <code>transformers</code>). Les hyperparamètres sont dans <code>configs/vision.yaml</code>.</p>
 {table(["Étape", "Choix", "Justification"], [
         ["Prétraitement", f"redimensionnement à 256 px ; évaluation : resize {c['image_size']} + recadrage central ; normalisation propre à chaque checkpoint",
@@ -98,7 +102,7 @@ même arrêt anticipé. L'écart mesuré vient donc de l'architecture. Les deux 
          "tête neuve à 27 classes apprise 10× plus vite que le tronc pré-entraîné"],
         ["LR (tronc / tête)", f"ResNet-50 : {cfg['models']['resnet50']['lr_backbone']:g} / {cfg['models']['resnet50']['lr_head']:g} · ViT : {cfg['models']['vit']['lr_backbone']:g} / {cfg['models']['vit']['lr_head']:g}",
          "ordres de grandeur usuels en fine-tuning : le ViT est plus sensible, d'où un LR plus faible"],
-        ["Arrêt et sélection", f"batch {c['batch_size']}, au plus {c['epochs']} epochs, arrêt après {c['patience']} epochs sans gain ; meilleur checkpoint selon le F1 pondéré de validation",
+        ["Arrêt et sélection", f"batch {c['batch_size']}, au plus {c['epochs']} époques, arrêt après {c['patience']} époques sans gain ; meilleur checkpoint selon le F1 pondéré de validation",
          "le test n'est lu qu'une fois, avec le checkpoint retenu sur la validation"],
     ], cls="hyp", align=["l", "l", "l"])}
 <p class="small">Matériel : GPU NVIDIA T4 de Kaggle (noyau <code>kaggle/run_gpu.py</code>, qui exécute les mêmes commandes que le README). Graine 42 pour le découpage,
@@ -106,20 +110,20 @@ les poids de tête et l'ordre des batchs. Les deux modèles ont été entraîné
 sur le test.</p>
 
 <h2>3. Résultats sur le test ({nb(mv['n_test'])} images)</h2>
-{table(["Modèle", "Checkpoint", "Param.", "F1 pondéré", "F1 macro", "Accuracy", "Top-3", "Meilleure epoch / exécutées", "Durée T4"],
+{table(["Modèle", "Checkpoint", "Param.", "F1 pondéré", "F1 macro", "Accuracy", "Top-3", "Meilleure époque / exécutées", "Durée T4"],
        [m_row("ResNet-50 (baseline CNN)", mr), (m_row("ViT-B/16 (principal)", mv), "tot")], align=["l", "l"] + ["r"] * 7)}
 <div class="fig"><img src="{learning_curves([hr, hv], ['ResNet-50', 'ViT-B/16'], 'Figure 2 — Courbes d’apprentissage (validation, 4 500 images)')}" style="width:100%"></div>
-<p><b>Lecture.</b> Le ViT dépasse le CNN dès la première epoch ({nb(hv.val_f1_weighted[0], 3)} contre {nb(hr.val_f1_weighted[0], 3)}) et atteint son
-meilleur F1 de validation à l'epoch {mv['best_epoch']}. Ensuite, la perte d'entraînement continue de baisser alors que celle de validation
-remonte : c'est un début de surapprentissage, que l'arrêt anticipé coupe. Le ResNet plafonne à 0,626 dès l'epoch 4. Le ViT corrige
-{pct((ok_v & ~ok_r).mean())} des images du test que le CNN rate, et l'inverse ne vaut que pour {pct((~ok_v & ok_r).mean())}.
+<p><b>Lecture.</b> Le ViT dépasse le CNN dès la première époque ({nb(hv.val_f1_weighted[0], 3)} contre {nb(hr.val_f1_weighted[0], 3)}) et atteint son
+meilleur F1 de validation à l'époque {mv['best_epoch']}. Ensuite, la perte d'entraînement continue de baisser alors que celle de validation
+remonte : c'est un début de surapprentissage, que l'arrêt anticipé coupe. Le ResNet plafonne à 0,626 dès l'époque 4. Sur {pct((ok_v & ~ok_r).mean())} des images du test, le ViT a raison et le CNN se trompe ; l'inverse ne concerne que
+{pct((~ok_v & ok_r).mean())} des images. Autrement dit, le ViT corrige {pct((ok_v[~ok_r]).mean(), 0)} des erreurs du CNN, et le CNN {pct((ok_r[~ok_v]).mean(), 0)} de celles du ViT.
 La moyenne des deux distributions de probabilités donne un F1 de {nb(ens, 3)}. C'est une indication, pas un résultat retenu :
 elle est mesurée sur le test. Les deux modèles restent légèrement sous-confiants (confiance moyenne du ViT {pct(qv.confidence.mean(), 0)}
 pour une accuracy de {pct(ok_v.mean(), 0)}), effet attendu du lissage des étiquettes.</p>
-<p><b>Pourquoi le ViT gagne.</b> Dès les premières couches, l'auto-attention relie des régions éloignées : le motif d'un chausson et sa forme, ou l'emballage
-et son contenu. C'est utile pour des visuels de catalogue où l'indice discriminant est global (conditionnement, mise en scène).
-Le CNN, plus local, ne l'emporte que sur 3 classes : 2905 (jeux PC, −0,06), 1281 (jeux de société) et 60 (consoles). Ce sont des
-jaquettes et des boîtes, où la texture et le texte imprimé comptent davantage. Ce gain a un coût : 3,6 fois plus de paramètres et 2,1 fois plus de temps d'entraînement.</p>
+<p><b>Pourquoi le ViT gagne (hypothèse).</b> Dès les premières couches, l'auto-attention peut relier des régions éloignées : le motif d'un chausson et sa forme, ou l'emballage
+et son contenu. Cela peut aider sur des visuels de catalogue où l'indice discriminant est global (conditionnement, mise en scène).
+Le CNN, plus local, ne l'emporte que sur {int((gain < 0).sum())} classes : {', '.join(f"{k} ({nb(v, 2)})" for k, v in gain[gain < 0].sort_values().items())}.
+Ce sont surtout des jaquettes et des boîtes, où la texture et le texte imprimé pèsent sans doute davantage. Ce gain a un coût : 3,6 fois plus de paramètres et 2,1 fois plus de temps d'entraînement.</p>
 
 <h2>4. Analyse par classe</h2>
 <div class="two"><div class="fig"><img src="{per_class_f1(pr, pv, 'ResNet-50', 'ViT-B/16', names, 'Figure 3 — F1 par classe (test), trié par F1 du ViT')}"></div>
@@ -139,12 +143,12 @@ Les blocs hors diagonale correspondent à des familles : livres et revues (10, 2
 
 <h2 class="pb">5. Analyse de 20 images mal classées (ViT)</h2>
 <p>La sélection n'est pas tirée au hasard : on prend l'erreur la plus confiante de chacune des paires de confusion les plus fréquentes
-(<code>src/vision/errors.py</code>). Les cas sont donc représentatifs des erreurs systématiques, pas des accidents. La prédiction du ResNet
+(<code>src/vision/errors.py</code>). C'est un échantillon volontairement orienté : il illustre les confusions fréquentes, pas la distribution de toutes les erreurs. La prédiction du ResNet
 est indiquée sous chaque image ; ✓ signale que le CNN avait raison.</p>
 <div class="fig"><img src="{img(OUT / 'vit/errors/errors_grid.png')}" style="width:80%"><div class="cap">Figure 5 — 20 erreurs : classe réelle → prédite (confiance du ViT).</div></div>
-<div class="box"><b>Quatre familles d'erreurs.</b> {'; '.join(f"{FAM[k]} : {fam_count.get(k, 0)} cas" for k in FAM)}.
-Les familles A et B (12 cas) ne peuvent pas être corrigées par un meilleur modèle d'image : l'information manque dans le pixel,
-ou c'est la frontière entre classes qui est arbitraire. Elles plaident pour une fusion avec le texte. Sur le test, quand le ViT se trompe, le TF-IDF de B2
+<div class="box"><b>Quatre familles d'erreurs.</b> {'; '.join(f"{FAM[k][0].upper() + FAM[k][1:]} : {fam_count.get(k, 0)} cas" for k in FAM)}.
+Les familles A et B (12 cas) risquent de rester difficiles avec la seule image : l'information semble absente du pixel,
+ou la frontière entre classes paraît arbitraire. Elles plaident pour une fusion avec le texte. Sur le test, quand le ViT se trompe, le TF-IDF de B2
 a raison dans {pct(text_rescue, 0)} des cas ; à l'inverse, le ViT rattrape {pct(image_rescue, 0)} des erreurs du texte. La famille C relève de l'apprentissage : un modèle plus robuste au fond (recadrage sur l'objet,
 augmentations de fond) peut la réduire.</div>
 {table(["#", "Réel → prédit", "Fam.", "Commentaire"],
@@ -153,30 +157,30 @@ augmentations de fond) peut la réduire.</div>
 
 <h2 class="pb">6. Cartes d'attention (attention rollout)</h2>
 <p><b>Méthode.</b> Pour chaque couche du ViT, on moyenne les 12 têtes, on ajoute l'identité pour tenir compte des connexions résiduelles, on renormalise les lignes,
-puis on multiplie les matrices de la première à la dernière couche (Abnar &amp; Zuidema, 2020). La ligne du token [CLS] donne la contribution
-de chaque patch 16 × 16 à la décision. Trois vues sont montrées : le rollout brut ; un rollout « filtré », où l'on écarte 90 % des
+puis on multiplie les matrices de la première à la dernière couche (Abnar &amp; Zuidema, 2020). La ligne du token [CLS] donne une estimation de la
+façon dont l'information de chaque patch 16 × 16 se propage jusqu'à la sortie. Ce n'est pas une mesure causale de son importance. Trois vues sont montrées : le rollout brut ; un rollout « filtré », où l'on écarte 90 % des
 attentions les plus faibles avant la multiplication ; et l'attention CLS de la dernière couche seule. On présente 4 prédictions correctes très confiantes
 et 4 erreurs très confiantes, de classes différentes (<code>src/vision/attention.py</code>).</p>
 <div class="two" style="grid-template-columns: 1.05fr 1fr"><div class="fig"><img src="{img(OUT / 'vit/attention/attention_grid.png')}"><div class="cap">Figure 6 — Image, rollout, rollout filtré, dernière couche.</div></div>
 <div>{table(["#", "Commentaire"], [[i + 1, t] for i, t in enumerate(com['attention'])], align=["r", "l"])}
-<div class="box warn"><b>À lire avec prudence.</b> Les vues filtrée et de dernière couche allument souvent des patchs du <i>fond</i>, aux bords
-de l'image et dans des zones uniformes. Ce n'est pas un intérêt pour le décor : c'est un artefact connu des ViT entraînés
-longtemps, qui recyclent des patchs peu informatifs comme mémoire globale (Darcet et al., « Vision Transformers Need Registers », 2024).
-Le rollout brut, qui cumule toutes les couches, est plus fidèle à l'objet. Dans tous les cas, l'attention n'est pas une explication causale :
+<div class="box warn"><b>À lire avec prudence.</b> Les vues filtrée et de dernière couche font souvent ressortir des régions du <i>fond</i>, aux bords
+de l'image et dans des zones uniformes. Ce comportement ressemble à l'artefact décrit par Darcet et al. (« Vision Transformers Need Registers », 2024) :
+de grands ViT recyclent des patchs peu informatifs comme mémoire globale. Le confirmer demanderait d'analyser la norme des représentations.
+Sur nos exemples, le rollout brut reste davantage centré sur l'objet. Dans tous les cas, l'attention n'est pas une explication causale :
 c'est un indice de ce que le modèle regarde, à confirmer par des tests d'occlusion.</div></div></div>
 
 <h2>7. Limites et pistes</h2>
 <ul>
-<li><b>Une seule exécution par modèle</b> (budget GPU) : l'écart de 4,8 points entre ViT et CNN est large devant la variance habituelle d'une graine
-(environ 0,5 point), mais il n'est pas assorti d'un intervalle de confiance.</li>
+<li><b>Une seule exécution par modèle</b> (budget GPU) : l'écart de 4,8 points entre ViT et CNN n'est pas assorti d'un intervalle de confiance,
+faute de répétitions avec plusieurs graines.</li>
 <li><b>Sous-échantillon de 30 000 produits</b> sur 85 000 : les classes rares (41 images de test pour 1180) donnent des F1 par classe instables.</li>
 <li><b>Bruit d'étiquetage :</b> au moins 2 des 20 erreurs semblent mal étiquetées, et la taxonomie reflète des rayons commerciaux plus que des différences visuelles.</li>
-<li><b>Pistes :</b> fusion tardive avec le texte (B2) : les erreurs sont en partie complémentaires ({pct(image_rescue, 0)} des erreurs du texte sont justes en image) ; ViT plus grand ou à résolution 384 ;
+<li><b>Pistes :</b> fusion tardive avec le texte (B2) : les erreurs sont en partie complémentaires (le ViT a raison sur {pct(image_rescue, 0)} des annonces où le SVM se trompe) ; ViT plus grand ou à résolution 384 ;
 augmentations de fond ; registres ou DINOv2 pour des cartes d'attention plus propres ; étalonnage des probabilités (temperature scaling).</li>
 </ul>
-<p class="small"><b>Reproduire :</b> <code>python -m src.data.prepare</code> puis <code>python -m src.vision.train --model resnet50</code>, <code>--model vit</code>,
+<p class="small"><b>Reproduire :</b> <code>python -m src.data.prepare</code>, <code>python -m src.data.explore</code>, puis <code>python -m src.vision.train --model resnet50</code>, <code>--model vit</code>,
 <code>python -m src.vision.errors</code>, <code>python -m src.vision.attention --n 8</code> et <code>python -m reports.build_b1</code> (voir le README).
-Toutes les valeurs du rapport sont lues dans <code>outputs/vision/</code>.</p>
+Les valeurs du rapport sont lues dans <code>outputs/</code>, <code>data/processed/split_stats.json</code> et <code>configs/</code> ; les commentaires sont dans <code>reports/comments/b1.yaml</code>.</p>
 """
     html = ROOT / "reports/B1_rapport_vision.html"
     html.write_text(html_doc("B1 — Classification d'images produits", body), encoding="utf-8")
